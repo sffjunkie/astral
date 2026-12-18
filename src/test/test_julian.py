@@ -96,3 +96,15 @@ def test_JulianCentury(jd: float, jc: float):
 )
 def test_JulianCenturyToJulianDay(jc: float, jd: float):
     assert juliancentury_to_julianday(jc) == pytest.approx(jd)
+
+
+@pytest.mark.parametrize(
+    "dt",
+    [
+        datetime.datetime(2000, 1, 1, 12),
+        datetime.datetime(2024, 2, 29, 23, 59, 59),
+        datetime.datetime(2025, 1, 1, 0, 0, 1),
+    ],
+)
+def test_gregorian_julian_day_round_trip(dt: datetime.datetime):
+    assert julianday_to_datetime(julianday(dt)) == dt
