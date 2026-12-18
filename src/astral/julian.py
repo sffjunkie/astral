@@ -95,7 +95,7 @@ def julianday_to_datetime(jd: float) -> datetime.datetime:
         a = z
     else:
         alpha = int((z - 1867216.25) / 36524.25)
-        a = z + 1 + alpha + int(alpha / 4.0)
+        a = z + 1 + alpha - int(alpha / 4.0)
 
     b = a + 1524
     c = int((b - 122.1) / 365.25)
@@ -105,12 +105,8 @@ def julianday_to_datetime(jd: float) -> datetime.datetime:
     d = b - d - int(30.6001 * e) + f  # type: ignore
     day = int(d)
     t = d - day
-    total_seconds = t * (24 * 60 * 60)
-    hour = int(total_seconds / 3600)
-    total_seconds -= hour * 3600
-    minute = int(total_seconds / 60)
-    total_seconds -= minute * 60
-    seconds = int(total_seconds)
+    # Round once so floating-point error does not drop a whole second.
+    seconds = round(t * 86400)
 
     if e < 14:
         month = e - 1
@@ -122,7 +118,7 @@ def julianday_to_datetime(jd: float) -> datetime.datetime:
     else:
         year = c - 4715
 
-    return datetime.datetime(year, month, day, hour, minute, seconds)
+    return datetime.datetime(year, month, day) + datetime.timedelta(seconds=seconds)
 
 
 def julianday_to_juliancentury(julianday: float) -> float:
