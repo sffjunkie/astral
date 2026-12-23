@@ -135,3 +135,21 @@ def test_moonset_wellington(
 # )
 # def test_moon_local_sidereal_time(longitude: float, jd: float):
 #     moon.local_sidereal_time(longitude, jd)
+
+
+@pytest.mark.parametrize("event,day", [(moon.moonrise, 4), (moon.moonset, 19)])
+def test_no_event_on_local_date(wellington, event, day):
+    tz = datetime.timezone(datetime.timedelta(hours=12))
+    with pytest.raises(ValueError, match="Moon never"):
+        event(wellington.observer, datetime.date(2024, 1, day), tz)
+
+
+@pytest.mark.parametrize("event,day", [(moon.moonrise, 17), (moon.moonset, 3)])
+@pytest.mark.parametrize("offset", [12, -12])
+def test_local_event_on_adjacent_utc_date(wellington, event, day, offset):
+    tz = datetime.timezone(datetime.timedelta(hours=offset))
+    date = datetime.date(2024, 1, day)
+    result = event(wellington.observer, date, tz)
+    assert result.date() == date
+    delta = datetime.timedelta(days=-1 if offset > 0 else 1)
+    assert result.astimezone(datetime.timezone.utc).date() == date + delta

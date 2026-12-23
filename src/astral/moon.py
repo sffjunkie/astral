@@ -397,11 +397,31 @@ def riseset(
     return rise_time, set_time
 
 
+def _local_moon_event(
+    observer: Observer, date: datetime.date, tzinfo: datetime.tzinfo, index: int
+) -> datetime.datetime:
+    # riseset works in UTC. A local day can span more than one UTC date.
+    start = datetime.datetime.combine(date, datetime.time.min, tzinfo)
+    end = datetime.datetime.combine(date, datetime.time.max, tzinfo)
+    utc = datetime.timezone.utc
+    # Keep the original UTC date first when more than one event qualifies.
+    days = (date, start.astimezone(utc).date(), end.astimezone(utc).date())
+    for day in dict.fromkeys(days):
+        event = riseset(day, observer)[index]
+        if event is not None:
+            local = event.astimezone(tzinfo)
+            if local.date() == date:
+                return local
+
+    action = "rises" if index == 0 else "sets"
+    raise ValueError(f"Moon never {action} on this date, at this location")
+
+
 def moonrise(
     observer: Observer,
     date: Optional[datetime.date] = None,
     tzinfo: Union[str, datetime.tzinfo] = datetime.timezone.utc,
-) -> Optional[datetime.datetime]:
+) -> datetime.datetime:
     """Calculate the moon rise time
 
     Args:
@@ -412,6 +432,9 @@ def moonrise(
 
     Returns:
         Date and time at which moonrise occurs.
+
+    Raises:
+        ValueError: If there is no moonrise on the requested local date.
     """
     if isinstance(tzinfo, str):
         tzinfo = zoneinfo.ZoneInfo(tzinfo)  # type: ignore
@@ -421,32 +444,14 @@ def moonrise(
     elif isinstance(date, datetime.datetime):
         date = date.date()
 
-    info = riseset(date, observer)
-    if info[0]:
-        rise = info[0].astimezone(tzinfo)  # type: ignore
-        rd = rise.date()
-        if rd != date:
-            if rd > date:
-                delta = datetime.timedelta(days=-1)
-            else:
-                delta = datetime.timedelta(days=1)
-            new_date = date + delta
-            info = riseset(new_date, observer)
-            if info[0]:
-                rise = info[0].astimezone(tzinfo)  # type: ignore
-                rd = rise.date()
-                if rd != date:
-                    rise = None
-        return rise
-    else:
-        raise ValueError("Moon never rises on this date, at this location")
+    return _local_moon_event(observer, date, tzinfo, 0)
 
 
 def moonset(
     observer: Observer,
     date: Optional[datetime.date] = None,
     tzinfo: Union[str, datetime.tzinfo] = datetime.timezone.utc,
-) -> Optional[datetime.datetime]:
+) -> datetime.datetime:
     """Calculate the moon set time
 
     Args:
@@ -457,6 +462,9 @@ def moonset(
 
     Returns:
         Date and time at which moonset occurs.
+
+    Raises:
+        ValueError: If there is no moonset on the requested local date.
     """
     if isinstance(tzinfo, str):
         tzinfo = zoneinfo.ZoneInfo(tzinfo)  # type: ignore
@@ -466,25 +474,7 @@ def moonset(
     elif isinstance(date, datetime.datetime):
         date = date.date()
 
-    info = riseset(date, observer)
-    if info[1]:
-        set = info[1].astimezone(tzinfo)  # type: ignore
-        sd = set.date()
-        if sd != date:
-            if sd > date:
-                delta = datetime.timedelta(days=-1)
-            else:
-                delta = datetime.timedelta(days=1)
-            new_date = date + delta
-            info = riseset(new_date, observer)
-            if info[1]:
-                set = info[1].astimezone(tzinfo)  # type: ignore
-                sd = set.date()
-                if sd != date:
-                    set = None
-        return set
-    else:
-        raise ValueError("Moon never sets on this date, at this location")
+    return _local_moon_event(observer, date, tzinfo, 1)
 
 
 def azimuth(
