@@ -9,6 +9,7 @@ from astral.julian import (
     Calendar,
     juliancentury_to_julianday,
     julianday,
+    julianday_modified,
     julianday_to_datetime,
     julianday_to_juliancentury,
 )
@@ -96,3 +97,17 @@ def test_JulianCentury(jd: float, jc: float):
 )
 def test_JulianCenturyToJulianDay(jc: float, jd: float):
     assert juliancentury_to_julianday(jc) == pytest.approx(jd)
+
+
+@pytest.mark.parametrize(
+    "dt,mjd",
+    [
+        (datetime.datetime(1582, 10, 4), -100841),
+        (datetime.datetime(1582, 10, 15), -100840),
+        (datetime.datetime(1858, 11, 17), 0),
+        (datetime.datetime(2000, 1, 1, 12), 51544.5),
+        (datetime.datetime(2000, 1, 1, 12, 30, 15), 51544.5 + 1815 / 86400),
+    ],
+)
+def test_modified_julian_day(dt: datetime.datetime, mjd: float):
+    assert julianday_modified(dt) == pytest.approx(mjd, abs=1e-9)
