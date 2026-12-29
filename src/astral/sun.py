@@ -680,11 +680,24 @@ def elevation(
     return 90.0 - zenith(observer, dateandtime, with_refraction)
 
 
+def _resolve_tzinfo(
+    tzinfo: Optional[Union[str, datetime.tzinfo]],
+    date: Optional[datetime.date],
+) -> datetime.tzinfo:
+    if isinstance(tzinfo, str):
+        return zoneinfo.ZoneInfo(tzinfo)  # type: ignore
+    if tzinfo is not None:
+        return tzinfo
+    if isinstance(date, datetime.datetime) and date.tzinfo is not None:
+        return date.tzinfo
+    return datetime.timezone.utc
+
+
 def dawn(
     observer: Observer,
     date: Optional[datetime.date] = None,
     depression: Union[float, Depression] = Depression.CIVIL,
-    tzinfo: Union[str, datetime.tzinfo] = datetime.timezone.utc,
+    tzinfo: Optional[Union[str, datetime.tzinfo]] = None,
 ) -> datetime.datetime:
     """Calculate dawn time.
 
@@ -694,7 +707,8 @@ def dawn(
                     timezone `tzinfo`.
         depression: Number of degrees below the horizon to use to calculate dawn.
                     Default is for Civil dawn i.e. 6.0
-        tzinfo:     Timezone to return times in. Default is UTC.
+        tzinfo:     Timezone to return times in. Default is the timezone of
+                    `date` if it is a timezone-aware datetime, otherwise UTC.
 
     Returns:
         Date and time at which dawn occurs.
@@ -702,13 +716,11 @@ def dawn(
     Raises:
         ValueError: if dawn does not occur on the specified date
     """
-    if isinstance(tzinfo, str):
-        tzinfo = zoneinfo.ZoneInfo(tzinfo)  # type: ignore
+    tzinfo = _resolve_tzinfo(tzinfo, date)
 
     if date is None:
-        date = today(tzinfo)  # type: ignore
+        date = today(tzinfo)
     elif isinstance(date, datetime.datetime):
-        tzinfo = date.tzinfo or tzinfo
         date = date.date()
 
     dep: float = 0.0
@@ -758,7 +770,7 @@ def dawn(
 def sunrise(
     observer: Observer,
     date: Optional[datetime.date] = None,
-    tzinfo: Union[str, datetime.tzinfo] = datetime.timezone.utc,
+    tzinfo: Optional[Union[str, datetime.tzinfo]] = None,
 ) -> datetime.datetime:
     """Calculate sunrise time.
 
@@ -766,7 +778,8 @@ def sunrise(
         observer: Observer to calculate sunrise for
         date:     Date to calculate for. Default is today's date in the
                   timezone `tzinfo`.
-        tzinfo:   Timezone to return times in. Default is UTC.
+        tzinfo:   Timezone to return times in. Default is the timezone of
+                  `date` if it is a timezone-aware datetime, otherwise UTC.
 
     Returns:
         Date and time at which sunrise occurs.
@@ -774,13 +787,11 @@ def sunrise(
     Raises:
         ValueError: if the sun does not reach the horizon on the specified date
     """
-    if isinstance(tzinfo, str):
-        tzinfo = zoneinfo.ZoneInfo(tzinfo)  # type: ignore
+    tzinfo = _resolve_tzinfo(tzinfo, date)
 
     if date is None:
-        date = today(tzinfo)  # type: ignore
+        date = today(tzinfo)
     elif isinstance(date, datetime.datetime):
-        tzinfo = date.tzinfo or tzinfo
         date = date.date()
 
     try:
@@ -828,7 +839,7 @@ def sunrise(
 def sunset(
     observer: Observer,
     date: Optional[datetime.date] = None,
-    tzinfo: Union[str, datetime.tzinfo] = datetime.timezone.utc,
+    tzinfo: Optional[Union[str, datetime.tzinfo]] = None,
 ) -> datetime.datetime:
     """Calculate sunset time.
 
@@ -836,7 +847,8 @@ def sunset(
         observer: Observer to calculate sunset for
         date:     Date to calculate for. Default is today's date in the
                   timezone `tzinfo`.
-        tzinfo:   Timezone to return times in. Default is UTC.
+        tzinfo:   Timezone to return times in. Default is the timezone of
+                  `date` if it is a timezone-aware datetime, otherwise UTC.
 
     Returns:
         Date and time at which sunset occurs.
@@ -845,13 +857,11 @@ def sunset(
         ValueError: if the sun does not reach the horizon
     """
 
-    if isinstance(tzinfo, str):
-        tzinfo = zoneinfo.ZoneInfo(tzinfo)  # type: ignore
+    tzinfo = _resolve_tzinfo(tzinfo, date)
 
     if date is None:
-        date = today(tzinfo)  # type: ignore
+        date = today(tzinfo)
     elif isinstance(date, datetime.datetime):
-        tzinfo = date.tzinfo or tzinfo
         date = date.date()
 
     try:
@@ -900,7 +910,7 @@ def dusk(
     observer: Observer,
     date: Optional[datetime.date] = None,
     depression: Union[float, Depression] = Depression.CIVIL,
-    tzinfo: Union[str, datetime.tzinfo] = datetime.timezone.utc,
+    tzinfo: Optional[Union[str, datetime.tzinfo]] = None,
 ) -> datetime.datetime:
     """Calculate dusk time.
 
@@ -910,7 +920,8 @@ def dusk(
                     timezone `tzinfo`.
         depression: Number of degrees below the horizon to use to calculate dusk.
                     Default is for Civil dusk i.e. 6.0
-        tzinfo:     Timezone to return times in. Default is UTC.
+        tzinfo:     Timezone to return times in. Default is the timezone of
+                    `date` if it is a timezone-aware datetime, otherwise UTC.
 
     Returns:
         Date and time at which dusk occurs.
@@ -919,13 +930,11 @@ def dusk(
         ValueError: if dusk does not occur on the specified date
     """
 
-    if isinstance(tzinfo, str):
-        tzinfo = zoneinfo.ZoneInfo(tzinfo)  # type: ignore
+    tzinfo = _resolve_tzinfo(tzinfo, date)
 
     if date is None:
-        date = today(tzinfo)  # type: ignore
+        date = today(tzinfo)
     elif isinstance(date, datetime.datetime):
-        tzinfo = date.tzinfo or tzinfo
         date = date.date()
 
     dep: float = 0.0
