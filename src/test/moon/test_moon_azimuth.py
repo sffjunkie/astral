@@ -21,6 +21,18 @@ def test_moon_azimuth(dt: datetime.datetime, value: float, london: Location):
     assert pytest.approx(az, abs=1) == value  # type: ignore
 
 
+def test_as_moon():
+    from astral.moon import elevation
+
+    observer = Observer(40.0, 12.0)
+    instant = datetime.datetime(2020, 4, 3, 18, tzinfo=datetime.timezone.utc)
+    offset = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+    for fn in (azimuth, elevation):
+        assert fn(observer, instant.astimezone(offset)) == pytest.approx(
+            fn(observer, instant), abs=1e-10
+        )
+
+
 def print_moon_azimuth():
     o = Observer(51.5, -0.13)
     for hour in range(24):

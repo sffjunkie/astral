@@ -494,6 +494,9 @@ def azimuth(
     if at is None:
         at = now()
 
+    # Both the lunar coordinates and sidereal rotation require UTC.
+    if at.utcoffset() is not None:
+        at = at.astimezone(datetime.timezone.utc)
     jd2000 = julianday_2000(at)
     position = moon_position(jd2000)
     lst0: Radians = radians(lmst(at, observer.longitude))
@@ -519,6 +522,9 @@ def elevation(
     if at is None:
         at = now()
 
+    # Both the lunar coordinates and sidereal rotation require UTC.
+    if at.utcoffset() is not None:
+        at = at.astimezone(datetime.timezone.utc)
     jd2000 = julianday_2000(at)
     position = moon_position(jd2000)
     lst0: Radians = radians(lmst(at, observer.longitude))
